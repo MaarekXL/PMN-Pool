@@ -1,0 +1,29 @@
+[Unit]
+Description=PMN share partition retention
+After=postgresql.service
+StartLimitIntervalSec=30min
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+User=pmn_retention
+Group=pmn_retention
+EnvironmentFile=/etc/pmn/retention.env
+ExecStart=/opt/pmn/bin/pmn-payments retain-shares -network ${PMN_NETWORK} -pool ${PMN_POOL_ADDRESS}
+Restart=on-failure
+RestartSec=2min
+TimeoutStartSec=11min
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any

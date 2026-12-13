@@ -1,0 +1,53 @@
+# Temp files
+*~
+
+# Databases
+kaspad.db
+*-shm
+*-wal
+
+# Log files
+*.log
+
+# Compiled Object files, Static and Dynamic libs (Shared Objects)
+*.o
+*.a
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# IDE
+.idea
+.vscode
+debug
+debug.test
+__debug_bin
+.DS_Store
+
+cmd/kaspabridge/kaspabridge
+cmd/kaspabridge/bridge.
+release/
+# Bridge local runtime logs — never commit
+cmd/keryxbridge/bridge.log
+cmd/keryxbridge/kubo.log
+
+# Private runtime material and local build/reference files
+*.key
+*.pem
+escrow_state.json
+service-state.json*
+worker-tokens.json
+/work/
+/bin/
+/verifier/target/
+/cmd/keryxbridge/secrets/
+/cmd/keryxbridge/state/
+
+# Local PMN configuration
+/cmd/keryxbridge/config.local.yaml
+
+# Local monitoring database and optional daemon link
+/docker/grafana/grafana.db*
+/cmd/keryxbridge/ipfs

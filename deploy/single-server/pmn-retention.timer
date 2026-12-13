@@ -1,0 +1,10 @@
+[Unit]
+Description=Retire eligible PMN share partitions daily in UTC
+
+[Timer]
+OnCalendar=*-*-* 00:10:00 UTC
+Persistent=true
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

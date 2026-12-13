@@ -1,0 +1,25 @@
+network: testnet
+public_pool: true
+hardened_runtime: true
+# Starting share difficulty for the testnet pilot. Tune with real PoM traffic.
+pool_share_difficulty: 0.001
+# The separate pmn-payouts.timer reserves hourly payouts using pmn_planner.
+payout_minimum_sompi: 0
+keryxd_address: 127.0.0.1:22210
+stratum_port: 127.0.0.1:5555
+health_check_port: 127.0.0.1:2115
+prom_port: 127.0.0.1:2114
+# Use an accessible path on the same filesystem as PostgreSQL data and WAL.
+database_disk_path: /
+database_min_free_gib: 8
+max_connections: 128
+max_connections_per_ip: 8
+disable_tui: true
+log_to_file: false
+service_state_file: /var/lib/pmn/service-state.json
+verifier_binary: /opt/pmn/bin/keryx-bridge-verifier
+verifier_sha256: ""
+payout_address: ""
+escrow_cert: ""
+escrow_key_file: /etc/pmn/secrets/escrow.key
+# On a public bind, add tls_cert_file and tls_key_file before starting the service.

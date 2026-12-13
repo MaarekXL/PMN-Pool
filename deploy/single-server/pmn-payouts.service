@@ -1,0 +1,25 @@
+[Unit]
+Description=PMN hourly payout reservation
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=pmn_planner
+Group=pmn_planner
+EnvironmentFile=/etc/pmn/payouts.env
+ExecStart=/opt/pmn/bin/pmn-payments plan -require-existing-schema -summary -network ${PMN_NETWORK} -pool ${PMN_POOL_ADDRESS} -minimum-sompi ${PMN_PAYOUT_MINIMUM_SOMPI}
+TimeoutStartSec=45s
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any

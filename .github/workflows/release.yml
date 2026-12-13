@@ -1,0 +1,140 @@
+name: release
+
+# Builds the bridge for Linux (x86_64) and Windows (x86_64) and attaches both packages to a
+# draft GitHub Release:
+#   keryx-stratum-bridge-<tag>-linux-amd64.tar.gz
+#   keryx-stratum-bridge-<tag>-win64-amd64.zip
+# Each package holds keryxbridge, keryx-bridge-verifier, a sample config.yaml, the README and
+# SHA256SUMS. Trigger by pushing a version tag (`git tag v1.0.0 && git push origin v1.0.0`), or
+# run manually from the Actions tab (a `v0.0.0-dev-<run>` draft is created; delete it after).
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GO_VERSION: "1.26.12"
+  RUST_VERSION: "1.96.1"
+
+jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.mk.outputs.release_tag }}
+    steps:
+      - name: Create the draft release
+        id: mk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="${GITHUB_REF#refs/tags/}"; else tag="v0.0.0-dev-${GITHUB_RUN_NUMBER}"; fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "Keryx Stratum Bridge $tag" --notes "Keryx Stratum Bridge for Linux and Windows."
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+
+  build-linux:
+    needs: create-release
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: verifier
+
+      - name: Test
+        run: |
+          go test ./src/...
+          cargo test --locked --release --manifest-path verifier/Cargo.toml
+
+      - name: Build
+        run: ./make_release.sh
+
+      - name: Package
+        env:
+          TAG: ${{ needs.create-release.outputs.release_tag }}
+        run: |
+          name="keryx-stratum-bridge-${TAG}-linux-amd64"
+          mkdir -p "dist/$name"
+          cp bin/keryxbridge bin/keryx-bridge-verifier bin/SHA256SUMS "dist/$name/"
+          cp cmd/keryxbridge/config.yaml README.md LICENSE "dist/$name/"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.create-release.outputs.release_tag }}
+        run: gh release upload "$TAG" "dist/keryx-stratum-bridge-${TAG}-linux-amd64.tar.gz" --repo "$GITHUB_REPOSITORY" --clobber
+
+  build-windows:
+    needs: create-release
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: verifier
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc
+          path-type: inherit
+
+      - name: Put MinGW GCC on PATH
+        run: |
+          $mingw = Join-Path (msys2 -c 'cygpath -w /') 'mingw64\bin'
+          Add-Content -Path $env:GITHUB_PATH -Value $mingw
+
+      - name: Test
+        run: |
+          go test ./src/...
+          if ($LASTEXITCODE -ne 0) { throw 'Go tests failed' }
+          cargo test --locked --release --manifest-path verifier/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'Rust tests failed' }
+
+      - name: Build
+        run: ./build.ps1
+
+      - name: Package
+        env:
+          TAG: ${{ needs.create-release.outputs.release_tag }}
+        run: |
+          $name = "keryx-stratum-bridge-$env:TAG-win64-amd64"
+          New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
+          Copy-Item bin/keryxbridge.exe, bin/keryx-bridge-verifier.exe, bin/SHA256SUMS -Destination "dist/$name/"
+          Copy-Item cmd/keryxbridge/config.yaml, README.md, LICENSE -Destination "dist/$name/"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.create-release.outputs.release_tag }}
+        run: gh release upload "$env:TAG" "dist/keryx-stratum-bridge-$env:TAG-win64-amd64.zip" --repo "$env:GITHUB_REPOSITORY" --clobber

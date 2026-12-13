@@ -1,0 +1,31 @@
+[Unit]
+Description=PMN Keryx Stratum bridge
+After=network.target postgresql.service
+
+[Service]
+User=pmn_runtime
+Group=pmn_runtime
+EnvironmentFile=/etc/pmn/bridge.env
+ExecStart=/opt/pmn/bin/pmn -config /etc/pmn/bridge.yaml
+WorkingDirectory=/var/lib/pmn
+StateDirectory=pmn
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=45s
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
